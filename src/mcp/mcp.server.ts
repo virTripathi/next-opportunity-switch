@@ -7,6 +7,7 @@ import { runExtractorTest } from './tools/test-runner.tool.js';
 import { createParserGitPr } from './tools/git-pr.tool.js';
 import { evaluateFeedbackDiscrepancy } from './tools/discrepancy-evaluator.tool.js';
 import { SwitchFeedbackTriageRequest } from '@next-opportunity/shared-types';
+import { config } from '../config/index.js';
 
 export function createSwitchMcpServer(defaultRepoPath: string): McpServer {
   const server = new McpServer({
@@ -139,10 +140,9 @@ export function createSwitchMcpServer(defaultRepoPath: string): McpServer {
 
 // Standalone CLI runner for MCP Stdio transport
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const repoPath =
-    process.env.NEXT_OPPORTUNITY_REPO_PATH ||
-    '/Users/virattripathi/myprojects/next-opportunity';
+  const repoPath = config('targetRepo.path');
   const server = createSwitchMcpServer(repoPath);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
+

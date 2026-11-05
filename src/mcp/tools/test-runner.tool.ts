@@ -1,6 +1,7 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as path from 'path';
+import { getExecEnv } from '../../config/index.js';
 
 const execAsync = promisify(exec);
 
@@ -20,10 +21,7 @@ export async function runExtractorTest(
     specPath,
   );
 
-  const env = {
-    ...process.env,
-    PATH: `${process.env.HOME}/.nvm/versions/node/v24.22.2/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}`,
-  };
+  const env = getExecEnv();
 
   try {
     const command = `pnpm --filter @next-opportunity/extension exec vitest run ${relativeSpecPath}`;

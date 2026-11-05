@@ -83,3 +83,4 @@ model McpAuditLog {
   @@index([workflowRunId])
   @@index([toolName])
 }
+

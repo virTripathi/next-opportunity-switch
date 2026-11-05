@@ -181,3 +181,4 @@ Lightweight, production-ready SQLite state storage:
 * **Target Application**: [Next Opportunity](https://github.com/virTripathi/next-opportunity)
 * **Agent Platform**: [Switch (SandboxAQ)](https://github.com/sandbox-quantum/switch)
 * **Hackathon**: Flip the Switch Hackathon (WeMakeDevs & DevTools Academy)
+

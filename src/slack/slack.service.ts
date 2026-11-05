@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { config } from '../config/index.js';
 
 @Injectable()
 export class SlackService {
   private readonly logger = new Logger(SlackService.name);
-  private readonly webhookUrl: string | undefined;
+  private readonly webhookUrl: string;
 
   constructor() {
-    this.webhookUrl = process.env.SLACK_WEBHOOK_URL;
+    this.webhookUrl = config('slack.webhookUrl', '');
   }
 
   async postThreadMessage(threadTs: string | undefined, text: string, blocks?: unknown[]): Promise<void> {
@@ -75,3 +76,4 @@ export class SlackService {
     ];
   }
 }
+

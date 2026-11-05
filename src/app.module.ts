@@ -5,20 +5,26 @@ import { AutoPrWorkflow } from './workflows/auto-pr.workflow.js';
 import { FeedbackTriageWorkflow } from './workflows/feedback-triage.workflow.js';
 import { SlackService } from './slack/slack.service.js';
 import { SlackController } from './slack/slack.controller.js';
+import { APP_CONFIG, loadConfig } from './config/index.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      load: [loadConfig],
     }),
   ],
   controllers: [SlackController],
   providers: [
+    {
+      provide: APP_CONFIG,
+      useFactory: () => loadConfig(),
+    },
     PrismaService,
     SlackService,
     AutoPrWorkflow,
     FeedbackTriageWorkflow,
   ],
+  exports: [APP_CONFIG],
 })
 export class AppModule {}

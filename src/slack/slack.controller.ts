@@ -16,6 +16,7 @@ import {
   SwitchFeedbackTriageRequest,
   SwitchParserJobRequest,
 } from '@next-opportunity/shared-types';
+import { config } from '../config/index.js';
 
 @Controller('slack')
 export class SlackController {
@@ -58,8 +59,7 @@ export class SlackController {
         // Fetch DOM snapshot from next-opportunity API or database if available
         let domSnapshot = '';
         if (actionData.reportId) {
-          const apiBase =
-            process.env.NEXT_OPPORTUNITY_API_URL || 'http://localhost:3000';
+          const apiBase = config('targetRepo.apiBaseUrl');
           try {
             const res = await fetch(
               `${apiBase}/jobs/missed-job/${actionData.reportId}`,

@@ -4,6 +4,7 @@ import { inspectDomSnapshot } from '../mcp/tools/dom-inspector.tool.js';
 import { writeExtractorFiles } from '../mcp/tools/codegen-extractor.tool.js';
 import { runExtractorTest } from '../mcp/tools/test-runner.tool.js';
 import { createParserGitPr } from '../mcp/tools/git-pr.tool.js';
+import { config } from '../config/index.js';
 import {
   SwitchParserJobRequest,
   SwitchParserJobResult,
@@ -15,9 +16,7 @@ export class AutoPrWorkflow {
   private readonly repoPath: string;
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
-    this.repoPath =
-      process.env.NEXT_OPPORTUNITY_REPO_PATH ||
-      '/Users/virattripathi/myprojects/next-opportunity';
+    this.repoPath = config('targetRepo.path');
   }
 
   async execute(request: SwitchParserJobRequest): Promise<SwitchParserJobResult> {

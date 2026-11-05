@@ -1,5 +1,6 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import { getExecEnv } from '../../config/index.js';
 
 const execAsync = promisify(exec);
 
@@ -19,10 +20,7 @@ export async function createParserGitPr(
   const timestamp = Date.now().toString().slice(-4);
   const branchName = `feat/parser-${cleanDomain}-${timestamp}`;
 
-  const env = {
-    ...process.env,
-    PATH: `/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:${process.env.PATH}`,
-  };
+  const env = getExecEnv();
 
   try {
     // 1. Create and switch to new branch
@@ -96,3 +94,4 @@ export async function createParserGitPr(
     };
   }
 }
+
