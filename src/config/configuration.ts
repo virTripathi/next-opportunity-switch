@@ -28,6 +28,7 @@ export const ConfigSchema = z.object({
     apiBaseUrl: z.string().default('http://localhost:3000'),
   }),
   slack: z.object({
+    appToken: z.string().default(''),
     botToken: z.string().default(''),
     signingSecret: z.string().default(''),
     webhookUrl: z.string().default(''),
@@ -58,6 +59,7 @@ function parseEnvToRaw(env: NodeJS.ProcessEnv) {
       apiBaseUrl: env.NEXT_OPPORTUNITY_API_URL,
     },
     slack: {
+      appToken: env.SLACK_APP_TOKEN,
       botToken: env.SLACK_BOT_TOKEN,
       signingSecret: env.SLACK_SIGNING_SECRET,
       webhookUrl: env.SLACK_WEBHOOK_URL,
@@ -93,3 +95,4 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
+

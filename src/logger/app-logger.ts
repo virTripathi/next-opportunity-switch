@@ -87,3 +87,4 @@ export class AppLogger extends ConsoleLogger {
     this.writeJsonLine(entry);
   }
 }
+
