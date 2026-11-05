@@ -29,3 +29,4 @@ Thumbs.db
 # Internal documentation & private roadmaps
 docs/internal/*
 !docs/internal/.gitkeep
+

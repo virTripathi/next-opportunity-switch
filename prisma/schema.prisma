@@ -1,0 +1,85 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model WorkflowRun {
+  id                 String          @id @default(uuid())
+  workflowType       String          // 'AUTO_PR_PARSER' | 'FEEDBACK_TRIAGE' | 'SRE_HEALTH_CHECK'
+  triggerSource      String          // 'SLACK_EVENT' | 'WEBHOOK' | 'SCHEDULE' | 'MANUAL'
+  triggerReferenceId String?         // Slack message ts or MissedJobReport ID
+  slackChannelId     String?         // Target Slack channel
+  slackThreadTs      String?         // Thread timestamp
+  status             String          @default("QUEUED") // 'QUEUED' | 'ANALYZING' | 'EXECUTING' | 'WAITING_APPROVAL' | 'COMPLETED' | 'FAILED'
+  errorMessage       String?
+  retryCount         Int             @default(0)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  parserJob          ParserJob?
+  feedbackTriage     FeedbackTriage?
+  auditLogs          McpAuditLog[]
+
+  @@index([status])
+  @@index([workflowType])
+}
+
+model ParserJob {
+  id                     String      @id @default(uuid())
+  workflowRunId          String      @unique
+  workflowRun            WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  domain                 String
+  targetUrl              String
+  discoveredParserType   String?     // 'JSON_LD' | 'DOM_SELECTOR' | 'HYBRID'
+  domSnapshot            String?     // Raw or sanitized DOM snippet
+  generatedExtractorPath String?
+  generatedSpecPath      String?
+  testRunPassed          Boolean     @default(false)
+  testOutput             String?
+  gitBranchName          String?
+  pullRequestUrl         String?
+  confidenceScore        Float?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  @@index([domain])
+}
+
+model FeedbackTriage {
+  id                String      @id @default(uuid())
+  workflowRunId     String      @unique
+  workflowRun       WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  jobId             String
+  userId            String
+  userEmail         String?
+  originalScore     Float
+  userFeedback      String
+  rootCauseCategory String      // 'ONTOLOGY_GAP' | 'PARSER_TRUNCATION' | 'LLM_SCORING_BIAS' | 'USER_MISUNDERSTANDING'
+  analysisMarkdown  String
+  suggestedAction   String      // 'UPDATE_SKILL_SYNONYMS' | 'PATCH_PARSER' | 'EXPLAIN_TO_USER' | 'NOOP'
+  actionCompleted   Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([jobId])
+  @@index([userId])
+}
+
+model McpAuditLog {
+  id            Int         @id @default(autoincrement())
+  workflowRunId String
+  workflowRun   WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  toolName      String
+  inputPayload  String      // JSON stringified
+  outputPayload String?     // JSON stringified
+  durationMs    Int
+  isError       Boolean     @default(false)
+  executedAt    DateTime    @default(now())
+
+  @@index([workflowRunId])
+  @@index([toolName])
+}

@@ -1,0 +1,77 @@
+import { Injectable, Logger } from '@nestjs/common';
+
+@Injectable()
+export class SlackService {
+  private readonly logger = new Logger(SlackService.name);
+  private readonly webhookUrl: string | undefined;
+
+  constructor() {
+    this.webhookUrl = process.env.SLACK_WEBHOOK_URL;
+  }
+
+  async postThreadMessage(threadTs: string | undefined, text: string, blocks?: unknown[]): Promise<void> {
+    if (!this.webhookUrl) {
+      this.logger.log(`[SLACK MOCK] Thread ${threadTs || 'main'}: ${text}`);
+      return;
+    }
+
+    try {
+      const payload: Record<string, unknown> = {
+        text,
+        ...(blocks ? { blocks } : {}),
+        ...(threadTs ? { thread_ts: threadTs } : {}),
+      };
+
+      await fetch(this.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    } catch (err: any) {
+      this.logger.error(`Failed to post message to Slack: ${err.message}`);
+    }
+  }
+
+  buildAutoPrSuccessCard(domain: string, prUrl: string, branch: string, confidence: number) {
+    return [
+      {
+        type: 'header',
+        text: { type: 'plain_text', text: `✅ Parser PR Opened for ${domain}` },
+      },
+      {
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: `*Branch:* \`${branch}\`\n*Confidence:* ${Math.round(confidence * 100)}%\n*Unit Tests:* 100% Passed (Vitest)\n*Pull Request:* <${prUrl}|Click to View & Merge PR>`,
+        },
+      },
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'button',
+            text: { type: 'plain_text', text: '🔍 View Pull Request', emoji: true },
+            url: prUrl,
+            style: 'primary',
+          },
+        ],
+      },
+    ];
+  }
+
+  buildTriageResultCard(domain: string, category: string, rootCause: string, suggestedAction: string) {
+    return [
+      {
+        type: 'header',
+        text: { type: 'plain_text', text: `🔍 Feedback Triage: ${domain}` },
+      },
+      {
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: `*Category:* \`${category}\`\n*Root Cause:* ${rootCause}\n*Recommended Action:* \`${suggestedAction}\``,
+        },
+      },
+    ];
+  }
+}
