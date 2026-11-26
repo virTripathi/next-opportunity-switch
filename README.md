@@ -94,13 +94,32 @@ Traditional web scrapers (Playwright/Puppeteer/curl) fail against enterprise car
 
 This application implements Anthropic's **Model Context Protocol (MCP)** via `@modelcontextprotocol/sdk`. The tools are accessible both in-process and via standalone stdio/SSE transport:
 
-| MCP Tool Name | Description | Output |
-| :--- | :--- | :--- |
-| `inspect_dom_snapshot` | Analyzes Tier 0 snapshot HTML and JSON-LD to detect job metadata and optimal CSS selectors. | `DomInspectionResult` (confidence, selectors, previews) |
-| `generate_extractor` | Creates `<domain>.extractor.ts`, Vitest unit test spec, and auto-registers the adapter in `detector.ts`. | `CodeGenResult` (file paths, source code) |
-| `run_extractor_test` | Programmatically executes Vitest against the generated spec in the extension package. | `TestRunResult` (pass/fail status, test execution output) |
-| `create_git_pr` | Creates a feature branch, commits extractor files, and creates a GitHub Pull Request. | `GitPrResult` (branch name, PR URL) |
-| `triage_match_feedback` | Diagnoses score disputes against job requirements to flag ontology gaps or hard filter mismatches. | `SwitchFeedbackTriageResult` (category, root cause, suggested action) |
+| MCP Tool Name | Type | Description | Output |
+| :--- | :--- | :--- | :--- |
+| **`execute_auto_pr_workflow`** | **Macro-Tool** | **Deterministic end-to-end pipeline**: inspects DOM snapshot, writes TypeScript extractor, executes Vitest tests to verify correctness, and creates a GitHub Pull Request branch. | `status`, `branchName`, `pullRequestUrl`, `testOutput` |
+| `inspect_dom_snapshot` | Step Tool | Analyzes Tier 0 snapshot HTML and JSON-LD to detect job metadata and optimal CSS selectors. | `DomInspectionResult` (confidence, selectors, previews) |
+| `generate_extractor` | Step Tool | Creates `<domain>.extractor.ts`, Vitest unit test spec, and auto-registers the adapter in `detector.ts`. | `CodeGenResult` (file paths, source code) |
+| `run_extractor_test` | Step Tool | Programmatically executes Vitest against the generated spec in the extension package. | `TestRunResult` (pass/fail status, test execution output) |
+| `create_git_pr` | Step Tool | Creates a feature branch, commits extractor files, and creates a GitHub Pull Request. | `GitPrResult` (branch name, PR URL) |
+| **`triage_match_feedback`** | **Triage Tool** | Diagnoses score disputes against job requirements to flag ontology gaps or hard filter mismatches. | `SwitchFeedbackTriageResult` (category, root cause, suggested action) |
+
+---
+
+## 🔌 Connecting to Switch Console (SandboxAQ)
+
+To connect this application to **Switch Console** as an AI teammate in your team's Slack channels:
+
+1. Open **Switch Console.app**.
+2. Go to **Settings** $\to$ **MCP Servers** $\to$ **Add MCP Server**.
+3. Configure the server:
+   * **Name**: `Next Opportunity Agent`
+   * **Transport**: `stdio`
+   * **Command**: `node`
+   * **Args**: `["/Users/virattripathi/myprojects/next-opportunity-switch/dist/mcp/mcp.server.js"]`
+4. In Slack, invite your Switch Bot to the channel (`/invite @Switch`).
+5. When a missing job alert appears, simply mention the bot:
+   > `@Switch generate parser PR for this job`
+6. Switch’s agent automatically calls `execute_auto_pr_workflow`, verifies the extractor passes unit tests in `next-opportunity`, creates the branch, and replies directly in the thread with the live PR link!
 
 ---
 

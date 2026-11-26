@@ -15,6 +15,85 @@ export function createSwitchMcpServer(defaultRepoPath: string): McpServer {
     version: '1.0.0',
   });
 
+  // Tool 0: Deterministic End-to-End Auto-PR Workflow (Macro-Tool)
+  server.tool(
+    'execute_auto_pr_workflow',
+    'Executes the complete deterministic Auto-PR workflow: inspects DOM snapshot, writes TypeScript extractor, executes Vitest tests to verify correctness, and raises a GitHub Pull Request.',
+    {
+      domain: z.string().describe('Target domain (e.g. ashbyhq, workday, greenhouse)'),
+      targetUrl: z.string().describe('Target job posting URL'),
+      domSnapshot: z.string().describe('Sanitized HTML or JSON-LD snapshot captured from extension'),
+      reportId: z.string().optional().describe('Optional MissedJobReport ID'),
+      userNote: z.string().optional().describe('Optional note from candidate'),
+      repoPath: z.string().optional().describe('Optional target repository path'),
+    },
+    async ({ domain, targetUrl, domSnapshot, reportId, userNote, repoPath }) => {
+      const targetRepo = repoPath || defaultRepoPath;
+
+      // 1. Inspect DOM
+      const inspection = inspectDomSnapshot(domSnapshot, targetUrl);
+
+      // 2. Generate Code
+      const codeGen = writeExtractorFiles(targetRepo, domain, inspection, targetUrl);
+
+      // 3. Sandboxed Vitest Execution
+      const testResult = await runExtractorTest(targetRepo, codeGen.specPath);
+
+      if (!testResult.passed) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  status: 'TESTS_FAILED',
+                  domain,
+                  targetUrl,
+                  testOutput: testResult.output,
+                  errorMessage:
+                    'Unit test verification failed. PR was blocked to prevent repository regression.',
+                  filesCreated: [codeGen.extractorPath, codeGen.specPath],
+                },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      }
+
+      // 4. Git Branch & PR Creation
+      const filesToCommit = [
+        codeGen.extractorPath,
+        codeGen.specPath,
+        `${targetRepo}/apps/extension/src/content/detector.ts`,
+      ];
+      const gitPr = await createParserGitPr(targetRepo, domain, filesToCommit);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                status: 'SUCCESS',
+                domain,
+                targetUrl,
+                confidence: inspection.confidence,
+                branchName: gitPr.branchName,
+                pullRequestUrl: gitPr.pullRequestUrl,
+                filesCommitted: filesToCommit,
+                summary: `Successfully generated ${domain} extractor, verified 100% Vitest tests passed, and opened Pull Request.`,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    },
+  );
+
   // Tool 1: Inspect DOM Snapshot
   server.tool(
     'inspect_dom_snapshot',
