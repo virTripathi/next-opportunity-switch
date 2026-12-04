@@ -15,6 +15,16 @@ export const ConfigSchema = z.object({
     host: z.string().default('127.0.0.1'),
     env: z.enum(['development', 'production', 'test']).default('development'),
     logFilePath: z.string().default('logs/app.log.json'),
+    switchApiKey: z.string().default(''),
+    corsOrigins: z
+      .string()
+      .default('http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173')
+      .transform((val) =>
+        val
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
   }),
   database: z.object({
     url: z.string().default('file:./switch.db'),
@@ -26,6 +36,7 @@ export const ConfigSchema = z.object({
         path.resolve(process.cwd(), '../next-opportunity'),
       ),
     apiBaseUrl: z.string().default('http://localhost:3000'),
+    apiSwitchKey: z.string().default(''),
   }),
   slack: z.object({
     appToken: z.string().default(''),
@@ -50,6 +61,8 @@ function parseEnvToRaw(env: NodeJS.ProcessEnv) {
       host: env.HOST,
       env: env.NODE_ENV,
       logFilePath: env.LOG_FILE_PATH,
+      switchApiKey: env.SWITCH_API_KEY,
+      corsOrigins: env.CORS_ORIGINS,
     },
     database: {
       url: env.DATABASE_URL,
@@ -57,6 +70,7 @@ function parseEnvToRaw(env: NodeJS.ProcessEnv) {
     targetRepo: {
       path: env.NEXT_OPPORTUNITY_REPO_PATH,
       apiBaseUrl: env.NEXT_OPPORTUNITY_API_URL,
+      apiSwitchKey: env.NEXT_OPPORTUNITY_SWITCH_KEY ?? env.SWITCH_API_KEY,
     },
     slack: {
       appToken: env.SLACK_APP_TOKEN,

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { config } from '../config/index.js';
+import { escapeSlackMrkdwn } from './slack-security.js';
 
 @Injectable()
 export class SlackService {
@@ -34,16 +35,18 @@ export class SlackService {
   }
 
   buildAutoPrSuccessCard(domain: string, prUrl: string, branch: string, confidence: number) {
+    const safeDomain = escapeSlackMrkdwn(domain);
+    const safeBranch = escapeSlackMrkdwn(branch);
     return [
       {
         type: 'header',
-        text: { type: 'plain_text', text: `✅ Parser PR Opened for ${domain}` },
+        text: { type: 'plain_text', text: `✅ Parser PR Opened for ${safeDomain}` },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `*Branch:* \`${branch}\`\n*Confidence:* ${Math.round(confidence * 100)}%\n*Unit Tests:* 100% Passed (Vitest)\n*Pull Request:* <${prUrl}|Click to View & Merge PR>`,
+          text: `*Branch:* \`${safeBranch}\`\n*Confidence:* ${Math.round(confidence * 100)}%\n*Unit Tests:* 100% Passed (Vitest)\n*Pull Request:* <${prUrl}|Click to View & Merge PR>`,
         },
       },
       {
@@ -64,13 +67,13 @@ export class SlackService {
     return [
       {
         type: 'header',
-        text: { type: 'plain_text', text: `🔍 Feedback Triage: ${domain}` },
+        text: { type: 'plain_text', text: `🔍 Feedback Triage: ${escapeSlackMrkdwn(domain)}` },
       },
       {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `*Category:* \`${category}\`\n*Root Cause:* ${rootCause}\n*Recommended Action:* \`${suggestedAction}\``,
+          text: `*Category:* \`${escapeSlackMrkdwn(category)}\`\n*Root Cause:* ${escapeSlackMrkdwn(rootCause)}\n*Recommended Action:* \`${escapeSlackMrkdwn(suggestedAction)}\``,
         },
       },
     ];

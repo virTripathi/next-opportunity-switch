@@ -1,9 +1,10 @@
-import { exec } from 'child_process';
-import { promisify } from 'util';
-import * as path from 'path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import * as path from 'node:path';
 import { getExecEnv } from '../../config/index.js';
+import { assertPathInsideDir } from './safety.util.js';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export interface TestRunResult {
   passed: boolean;
@@ -16,25 +17,29 @@ export async function runExtractorTest(
   specPath: string,
 ): Promise<TestRunResult> {
   const startTime = Date.now();
-  const relativeSpecPath = path.relative(
-    path.join(targetRepoPath, 'apps/extension'),
-    specPath,
-  );
+  const extractorsDir = path.resolve(targetRepoPath, 'apps/extension/src/content/extractors');
+  const safeSpecPath = assertPathInsideDir(specPath, extractorsDir);
+  if (!safeSpecPath.endsWith('.extractor.spec.ts')) {
+    throw new Error(`Invalid extractor spec filename "${specPath}"`);
+  }
 
+  const relativeSpecPath = path.relative(path.join(targetRepoPath, 'apps/extension'), safeSpecPath);
   const env = getExecEnv();
 
   try {
-    const command = `pnpm --filter @next-opportunity/extension exec vitest run ${relativeSpecPath}`;
-    const { stdout, stderr } = await execAsync(command, {
-      cwd: targetRepoPath,
-      env,
-      timeout: 30000,
-    });
+    const { stdout, stderr } = await execFileAsync(
+      'pnpm',
+      ['--filter', '@next-opportunity/extension', 'exec', 'vitest', 'run', relativeSpecPath],
+      {
+        cwd: targetRepoPath,
+        env,
+        timeout: 30000,
+      },
+    );
 
     const output = (stdout + '\n' + stderr).trim();
     const passed =
-      !output.includes('FAIL') &&
-      (output.includes('passed') || output.includes('✓'));
+      !output.includes('FAIL') && (output.includes('passed') || output.includes('✓'));
 
     return {
       passed,

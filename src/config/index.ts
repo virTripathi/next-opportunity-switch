@@ -1,4 +1,6 @@
-import { AppConfig, loadConfig, APP_CONFIG } from './configuration.js';
+import * as path from 'node:path';
+import { loadConfig, APP_CONFIG } from './configuration.js';
+import type { AppConfig } from './configuration.js';
 
 const appConfigInstance: AppConfig = loadConfig();
 
@@ -37,11 +39,12 @@ export function config<T = any>(keyPath?: string, defaultValue?: T): any {
 Object.assign(config, appConfigInstance);
 
 export function getExecEnv(): NodeJS.ProcessEnv {
-  const nodeBin = `${process.env.HOME || ''}/.nvm/versions/node/v24.22.2/bin`;
+  const nodeBin = path.dirname(process.execPath);
   return {
     ...process.env,
     PATH: `${nodeBin}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${process.env.PATH || ''}`,
   };
 }
 
-export { APP_CONFIG, AppConfig, loadConfig };
+export { APP_CONFIG, loadConfig };
+export type { AppConfig };

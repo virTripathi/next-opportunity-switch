@@ -11,7 +11,13 @@ import { AutoPrWorkflow } from '../workflows/auto-pr.workflow.js';
 import { FeedbackTriageWorkflow } from '../workflows/feedback-triage.workflow.js';
 import { SlackService } from './slack.service.js';
 import { config } from '../config/index.js';
-import { SwitchParserJobRequest } from '@next-opportunity/shared-types';
+import type { SwitchParserJobRequest } from '@next-opportunity/shared-types';
+import { escapeSlackMrkdwn } from './slack-security.js';
+import {
+  validateExtractorDomain,
+  validateSafeHttpUrl,
+  validateSafeReportId,
+} from '../mcp/tools/safety.util.js';
 
 @Injectable()
 export class SlackSocketService implements OnModuleInit, OnModuleDestroy {
@@ -76,46 +82,54 @@ export class SlackSocketService implements OnModuleInit, OnModuleDestroy {
 
     try {
       const actionData = JSON.parse(triggerAction.value);
+      const safeDomain = validateExtractorDomain(String(actionData.domain || ''));
+      const safeUrl = validateSafeHttpUrl(String(actionData.url || ''));
+      const safeReportId = actionData.reportId
+        ? validateSafeReportId(String(actionData.reportId))
+        : undefined;
       const channelId = body.channel?.id;
       const threadTs = body.container?.message_ts;
 
-      this.logger.log(
-        `[Socket Mode] Triggering Auto-PR for domain: ${actionData.domain}`,
-      );
+      this.logger.log(`[Socket Mode] Triggering Auto-PR for domain: ${safeDomain}`);
 
       // 1. Thread acknowledgement
       if (this.webClient && channelId && threadTs) {
         await this.webClient.chat.postMessage({
           channel: channelId,
           thread_ts: threadTs,
-          text: `🤖 *Switch Agent activated via Socket Mode!* Analyzing Tier 0 DOM snapshot for \`${actionData.domain}\`...`,
+          text: `🤖 *Switch Agent activated via Socket Mode!* Analyzing Tier 0 DOM snapshot for \`${escapeSlackMrkdwn(safeDomain)}\`...`,
         });
       }
 
       // 2. Fetch DOM snapshot from next-opportunity API if reportId is present
       let domSnapshot = '';
-      if (actionData.reportId) {
-        const apiBase = config('targetRepo.apiBaseUrl');
+      if (safeReportId) {
+        const apiBase = config('targetRepo.apiBaseUrl').replace(/\/+$/, '');
+        const switchKey = config('targetRepo.apiSwitchKey', '');
         try {
           const res = await fetch(
-            `${apiBase}/jobs/missed-job/${actionData.reportId}`,
+            `${apiBase}/jobs/missed-job/${encodeURIComponent(safeReportId)}`,
+            {
+              headers: switchKey ? { 'x-switch-key': switchKey } : {},
+            },
           );
           if (res.ok) {
-            const report = await res.json();
-            domSnapshot = report.domSnapshot || '';
+            const bodyJson = await res.json();
+            const report = bodyJson?.data ?? bodyJson;
+            domSnapshot = report?.domSnapshot || '';
           }
-        } catch {
-          // fallback
+        } catch (err: any) {
+          this.logger.warn(`Could not fetch missed-job snapshot ${safeReportId}: ${err.message}`);
         }
       }
 
       const request: SwitchParserJobRequest = {
-        id: actionData.reportId || `job-${Date.now()}`,
-        url: actionData.url,
-        domain: actionData.domain,
+        id: safeReportId || `job-${Date.now()}`,
+        url: safeUrl,
+        domain: safeDomain,
         domSnapshot:
           domSnapshot ||
-          `<html><body><h1>${actionData.domain} Job</h1></body></html>`,
+          `<html><body><h1>${escapeSlackMrkdwn(safeDomain)} Job</h1></body></html>`,
         slackThreadTs: threadTs,
         slackChannelId: channelId,
       };

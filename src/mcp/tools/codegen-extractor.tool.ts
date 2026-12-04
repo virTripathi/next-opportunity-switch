@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { DomInspectionResult } from './dom-inspector.tool.js';
+import { assertPathInsideDir, validateExtractorDomain } from './safety.util.js';
 
 export interface CodeGenResult {
   extractorPath: string;
@@ -23,11 +24,13 @@ export function generateExtractorSource(
   domain: string,
   inspection: DomInspectionResult,
 ): string {
-  const platformName = sanitizeIdentifier(domain);
+  const safeDomain = validateExtractorDomain(domain);
+  const platformName = sanitizeIdentifier(safeDomain);
   const selectors = inspection.identifiedSelectors;
   const preview = inspection.extractedPreview;
 
   if (inspection.hasJsonLd) {
+    const defaultCompanyLiteral = JSON.stringify(preview.company || platformName);
     return `import { ExtractedJobData } from '@next-opportunity/shared-types';
 
 /**
@@ -44,7 +47,7 @@ export function extractFrom${platformName}(document: Document, pageUrl: string):
       for (const item of list) {
         if (item?.['@type'] === 'JobPosting' || item?.['@type']?.includes?.('JobPosting')) {
           const title = item.title?.trim();
-          const company = item.hiringOrganization?.name?.trim() || '${preview.company || platformName}';
+          const company = item.hiringOrganization?.name?.trim() || ${defaultCompanyLiteral};
           const description = item.description?.trim();
 
           if (title) {
@@ -72,12 +75,17 @@ export function extractFrom${platformName}(document: Document, pageUrl: string):
 `;
   }
 
-  // DOM Selector based extractor
-  const titleSel = selectors.titleSelector || 'h1';
-  const companySel = selectors.companySelector ? `'${selectors.companySelector}'` : 'null';
-  const locationSel = selectors.locationSelector ? `'${selectors.locationSelector}'` : 'null';
-  const descSel = selectors.descriptionSelector || 'body';
-  const defaultCompany = preview.company || platformName;
+  // DOM Selector based extractor (JSON.stringify prevents TS string literal injection)
+  const domainLowerLiteral = JSON.stringify(safeDomain.toLowerCase());
+  const titleSelLiteral = JSON.stringify(selectors.titleSelector || 'h1');
+  const companySelLiteral = selectors.companySelector
+    ? JSON.stringify(selectors.companySelector)
+    : 'null';
+  const locationSelLiteral = selectors.locationSelector
+    ? JSON.stringify(selectors.locationSelector)
+    : 'null';
+  const descSelLiteral = JSON.stringify(selectors.descriptionSelector || 'body');
+  const defaultCompanyLiteral = JSON.stringify(preview.company || platformName);
 
   return `import { ExtractedJobData } from '@next-opportunity/shared-types';
 
@@ -86,12 +94,12 @@ export function extractFrom${platformName}(document: Document, pageUrl: string):
  * Robustly parses DOM nodes using inspected selectors.
  */
 export function extractFrom${platformName}(document: Document, pageUrl: string): ExtractedJobData | null {
-  if (!pageUrl.toLowerCase().includes('${domain.toLowerCase()}')) {
+  if (!pageUrl.toLowerCase().includes(${domainLowerLiteral})) {
     return null;
   }
 
   // 1. Title Extraction
-  const titleEl = document.querySelector('${titleSel}');
+  const titleEl = document.querySelector(${titleSelLiteral});
   const title = titleEl?.textContent?.trim() || '';
   if (!title || title.length < 3) {
     return null;
@@ -99,25 +107,25 @@ export function extractFrom${platformName}(document: Document, pageUrl: string):
 
   // 2. Company Extraction
   let company = '';
-  const companySelector = ${companySel};
+  const companySelector: string | null = ${companySelLiteral};
   if (companySelector) {
     const companyEl = document.querySelector(companySelector);
     company = companyEl?.textContent?.trim() || '';
   }
   if (!company) {
-    company = '${defaultCompany}';
+    company = ${defaultCompanyLiteral};
   }
 
   // 3. Location Extraction
   let location: string | null = null;
-  const locationSelector = ${locationSel};
+  const locationSelector: string | null = ${locationSelLiteral};
   if (locationSelector) {
     const locEl = document.querySelector(locationSelector);
     location = locEl?.textContent?.trim() || null;
   }
 
   // 4. Description Extraction
-  const descEl = document.querySelector('${descSel}');
+  const descEl = document.querySelector(${descSelLiteral});
   const description = descEl?.textContent?.trim() || null;
 
   // 5. Apply URL Extraction
@@ -146,14 +154,21 @@ export function generateExtractorSpecSource(
   inspection: DomInspectionResult,
   sampleUrl: string,
 ): string {
-  const platformName = sanitizeIdentifier(domain);
+  const safeDomain = validateExtractorDomain(domain);
+  const cleanDomain = safeDomain.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const platformName = sanitizeIdentifier(safeDomain);
   const preview = inspection.extractedPreview;
   const expectedTitle = preview.title || 'Senior Software Engineer';
   const expectedCompany = preview.company || platformName;
+  const expectedTitleLiteral = JSON.stringify(expectedTitle);
+  const expectedCompanyLiteral = JSON.stringify(expectedCompany);
+  const sampleUrlLiteral = JSON.stringify(sampleUrl);
+  const escapeHtml = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   return `import { describe, it, expect, beforeEach } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { extractFrom${platformName} } from './${domain}.extractor';
+import { extractFrom${platformName} } from './${cleanDomain}.extractor';
 
 describe('extractFrom${platformName}', () => {
   let dom: JSDOM;
@@ -163,7 +178,7 @@ describe('extractFrom${platformName}', () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${expectedTitle} at ${expectedCompany}</title>
+          <title>${escapeHtml(expectedTitle)} at ${escapeHtml(expectedCompany)}</title>
           ${
             inspection.hasJsonLd
               ? `<script type="application/ld+json">
@@ -178,24 +193,24 @@ describe('extractFrom${platformName}', () => {
           }
         </head>
         <body>
-          <h1 class="job-title">${expectedTitle}</h1>
-          <div class="company-name">${expectedCompany}</div>
+          <h1 class="job-title">${escapeHtml(expectedTitle)}</h1>
+          <div class="company-name">${escapeHtml(expectedCompany)}</div>
           <div class="job-location">Remote, US</div>
           <div class="job-description">
             <p>We are seeking an outstanding individual to join our mission-driven team.</p>
           </div>
-          <a class="apply-button" href="https://${domain}/apply/123">Apply Now</a>
+          <a class="apply-button" href="https://${safeDomain}/apply/123">Apply Now</a>
         </body>
       </html>
     \`;
-    dom = new JSDOM(sampleHtml, { url: '${sampleUrl}' });
+    dom = new JSDOM(sampleHtml, { url: ${sampleUrlLiteral} });
   });
 
-  it('correctly extracts title and company from ${domain} job page', () => {
-    const result = extractFrom${platformName}(dom.window.document, '${sampleUrl}');
+  it('correctly extracts title and company from ${cleanDomain} job page', () => {
+    const result = extractFrom${platformName}(dom.window.document, ${sampleUrlLiteral});
     expect(result).not.toBeNull();
-    expect(result?.title).toBe('${expectedTitle}');
-    expect(result?.company).toBe('${expectedCompany}');
+    expect(result?.title).toBe(${expectedTitleLiteral});
+    expect(result?.company).toBe(${expectedCompanyLiteral});
     expect(result?.extractor).toBe('adapter');
     expect(result?.confidence).toBeGreaterThanOrEqual(0.8);
   });
@@ -214,8 +229,9 @@ export function writeExtractorFiles(
   inspection: DomInspectionResult,
   sampleUrl: string,
 ): CodeGenResult {
-  const platformName = sanitizeIdentifier(domain);
-  const cleanDomain = domain.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const safeDomain = validateExtractorDomain(domain);
+  const platformName = sanitizeIdentifier(safeDomain);
+  const cleanDomain = safeDomain.toLowerCase().replace(/[^a-z0-9]/g, '-');
   const extractorsDir = path.resolve(
     targetRepoPath,
     'apps/extension/src/content/extractors',
@@ -225,11 +241,17 @@ export function writeExtractorFiles(
     fs.mkdirSync(extractorsDir, { recursive: true });
   }
 
-  const extractorPath = path.join(extractorsDir, `${cleanDomain}.extractor.ts`);
-  const specPath = path.join(extractorsDir, `${cleanDomain}.extractor.spec.ts`);
+  const extractorPath = assertPathInsideDir(
+    path.join(extractorsDir, `${cleanDomain}.extractor.ts`),
+    extractorsDir,
+  );
+  const specPath = assertPathInsideDir(
+    path.join(extractorsDir, `${cleanDomain}.extractor.spec.ts`),
+    extractorsDir,
+  );
 
-  const extractorSource = generateExtractorSource(domain, inspection);
-  const specSource = generateExtractorSpecSource(domain, inspection, sampleUrl);
+  const extractorSource = generateExtractorSource(safeDomain, inspection);
+  const specSource = generateExtractorSpecSource(safeDomain, inspection, sampleUrl);
 
   fs.writeFileSync(extractorPath, extractorSource, 'utf-8');
   fs.writeFileSync(specPath, specSource, 'utf-8');

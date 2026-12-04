@@ -8,12 +8,19 @@ async function bootstrap() {
   const logger = new AppLogger('SwitchBootstrap');
   const app = await NestFactory.create(AppModule, {
     logger,
+    rawBody: true,
   });
 
+  const allowedOrigins = new Set<string>(config('app.corsOrigins', []));
   app.enableCors({
-    origin: '*',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS policy`), false);
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
+    credentials: false,
   });
 
   const port = config('app.port', 3010);
