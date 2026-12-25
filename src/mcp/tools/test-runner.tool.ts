@@ -29,7 +29,7 @@ export async function runExtractorTest(
   try {
     const { stdout, stderr } = await execFileAsync(
       'pnpm',
-      ['--filter', '@next-opportunity/extension', 'exec', 'vitest', 'run', relativeSpecPath],
+      ['--filter', '@runglane/extension', 'exec', 'vitest', 'run', relativeSpecPath],
       {
         cwd: targetRepoPath,
         env,

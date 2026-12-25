@@ -31,7 +31,7 @@ export function generateExtractorSource(
 
   if (inspection.hasJsonLd) {
     const defaultCompanyLiteral = JSON.stringify(preview.company || platformName);
-    return `import { ExtractedJobData } from '@next-opportunity/shared-types';
+    return `import { ExtractedJobData } from '@runglane/shared-types';
 
 /**
  * Auto-generated ${platformName} extractor via Switch Agent.
@@ -87,7 +87,7 @@ export function extractFrom${platformName}(document: Document, pageUrl: string):
   const descSelLiteral = JSON.stringify(selectors.descriptionSelector || 'body');
   const defaultCompanyLiteral = JSON.stringify(preview.company || platformName);
 
-  return `import { ExtractedJobData } from '@next-opportunity/shared-types';
+  return `import { ExtractedJobData } from '@runglane/shared-types';
 
 /**
  * Auto-generated ${platformName} extractor via Switch Agent.

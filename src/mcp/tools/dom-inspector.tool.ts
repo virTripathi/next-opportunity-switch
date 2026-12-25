@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { MissedJobDomSnapshot } from '@next-opportunity/shared-types';
+import { MissedJobDomSnapshot } from '@runglane/shared-types';
 
 export interface DomInspectionResult {
   hasJsonLd: boolean;

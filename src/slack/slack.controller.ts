@@ -17,7 +17,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   SwitchFeedbackTriageRequest,
   SwitchParserJobRequest,
-} from '@next-opportunity/shared-types';
+} from '@runglane/shared-types';
 import { config } from '../config/index.js';
 import {
   escapeSlackMrkdwn,

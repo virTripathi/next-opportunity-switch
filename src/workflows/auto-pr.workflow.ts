@@ -8,7 +8,7 @@ import { config } from '../config/index.js';
 import {
   SwitchParserJobRequest,
   SwitchParserJobResult,
-} from '@next-opportunity/shared-types';
+} from '@runglane/shared-types';
 
 @Injectable()
 export class AutoPrWorkflow {

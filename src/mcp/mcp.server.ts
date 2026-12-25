@@ -6,7 +6,7 @@ import { writeExtractorFiles } from './tools/codegen-extractor.tool.js';
 import { runExtractorTest } from './tools/test-runner.tool.js';
 import { createParserGitPr } from './tools/git-pr.tool.js';
 import { evaluateFeedbackDiscrepancy } from './tools/discrepancy-evaluator.tool.js';
-import { SwitchFeedbackTriageRequest } from '@next-opportunity/shared-types';
+import { SwitchFeedbackTriageRequest } from '@runglane/shared-types';
 import { config } from '../config/index.js';
 
 export function createSwitchMcpServer(defaultRepoPath: string): McpServer {

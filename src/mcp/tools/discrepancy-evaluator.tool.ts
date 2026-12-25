@@ -2,7 +2,7 @@ import {
   FeedbackTriageCategory,
   SwitchFeedbackTriageRequest,
   SwitchFeedbackTriageResult,
-} from '@next-opportunity/shared-types';
+} from '@runglane/shared-types';
 
 export function evaluateFeedbackDiscrepancy(
   req: SwitchFeedbackTriageRequest,

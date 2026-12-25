@@ -11,7 +11,7 @@ import { AutoPrWorkflow } from '../workflows/auto-pr.workflow.js';
 import { FeedbackTriageWorkflow } from '../workflows/feedback-triage.workflow.js';
 import { SlackService } from './slack.service.js';
 import { config } from '../config/index.js';
-import type { SwitchParserJobRequest } from '@next-opportunity/shared-types';
+import type { SwitchParserJobRequest } from '@runglane/shared-types';
 import { escapeSlackMrkdwn } from './slack-security.js';
 import {
   validateExtractorDomain,

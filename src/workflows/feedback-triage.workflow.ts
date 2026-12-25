@@ -4,7 +4,7 @@ import { evaluateFeedbackDiscrepancy } from '../mcp/tools/discrepancy-evaluator.
 import {
   SwitchFeedbackTriageRequest,
   SwitchFeedbackTriageResult,
-} from '@next-opportunity/shared-types';
+} from '@runglane/shared-types';
 
 @Injectable()
 export class FeedbackTriageWorkflow {
